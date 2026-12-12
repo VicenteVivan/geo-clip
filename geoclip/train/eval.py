@@ -23,31 +23,36 @@ def distance_accuracy(targets, preds, dis=2500, gps_gallery=None):
 
 
 def eval_images(val_dataloader, model, device="cpu"):
-    model.eval()
+    """Evaluate images and restore each module's incoming training mode."""
+    training_modes = [(module, module.training) for module in model.modules()]
     preds = []
     targets = []
 
-    gps_gallery = model.gps_gallery.to(device)
+    try:
+        model.eval()
+        gps_gallery = model.gps_gallery.to(device)
 
-    with torch.no_grad():
-        for imgs, labels in tqdm(val_dataloader, desc="Evaluating"):
-            labels = labels.cpu().numpy()
-            imgs = imgs.to(device)
+        with torch.no_grad():
+            for imgs, labels in tqdm(val_dataloader, desc="Evaluating"):
+                labels = labels.cpu().numpy()
+                imgs = imgs.to(device)
 
-            # Get predictions (probabilities for each location based on similarity)
-            logits_per_image = model(imgs, gps_gallery)
-            probs = logits_per_image.softmax(dim=-1)
+                # Get predictions (probabilities for each location based on similarity)
+                logits_per_image = model(imgs, gps_gallery)
+                probs = logits_per_image.softmax(dim=-1)
 
-            # Predict gps location with the highest probability (index)
-            outs = torch.argmax(probs, dim=-1).detach().cpu().numpy()
+                # Predict gps location with the highest probability (index)
+                outs = torch.argmax(probs, dim=-1).detach().cpu().numpy()
 
-            preds.append(outs)
-            targets.append(labels)
+                preds.append(outs)
+                targets.append(labels)
+    finally:
+        # Restore each flag without recursively changing child modes.
+        for module, training in training_modes:
+            module.training = training
 
     preds = np.concatenate(preds, axis=0)
     targets = np.concatenate(targets, axis=0)
-
-    model.train()
 
     distance_thresholds = [2500, 750, 200, 25, 1]  # km
     accuracy_results = {}
