@@ -4,6 +4,7 @@ from os.path import exists
 import pandas as pd
 import torch
 from PIL import Image as PILImage
+from PIL import ImageOps
 from torch.utils.data import Dataset
 from torchvision import transforms
 from tqdm import tqdm
@@ -93,6 +94,7 @@ class GeoDataLoader(Dataset):
         gps = self.coordinates[idx]
 
         with PILImage.open(img_path) as source_image:
+            ImageOps.exif_transpose(source_image, in_place=True)
             image = source_image.convert("RGB")
 
         if self.transform:

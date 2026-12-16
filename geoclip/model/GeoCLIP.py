@@ -3,7 +3,7 @@ import os
 import numpy as np
 import torch
 import torch.nn.functional as F
-from PIL import Image
+from PIL import Image, ImageOps
 from torch import nn
 
 from .image_encoder import ImageEncoder
@@ -179,6 +179,7 @@ class GeoCLIP(nn.Module):
             )
 
         with Image.open(image_path) as image:
+            ImageOps.exif_transpose(image, in_place=True)
             image = self.image_encoder.preprocess_image(image.convert("RGB"))
         image = image.to(self.logit_scale.device)
 
